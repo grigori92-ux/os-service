@@ -126,6 +126,7 @@
     const el = $('#authBtn');
     const bar = $('#modebar');
     if (bar) bar.hidden = !!API;
+    document.body.classList.toggle('has-modebar', !API);
     if (!el) return;
     if (!API) { el.hidden = true; return; }
     el.hidden = false;
