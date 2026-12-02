@@ -450,7 +450,7 @@ function staticFile(req, res, url) {
   if (rel === '/') rel = '/index.html';
   if (rel === '/admin') rel = '/admin.html';
   if (rel === '/privacy') rel = '/privacy.html';
-  const file = path.join(ROOT, rel);
+  const file = path.join(ROOT, 'public', rel);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('404'); return; }

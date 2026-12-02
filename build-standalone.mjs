@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const readBin = (p) => fs.readFileSync(path.join(root, p));
+const read = (p) => fs.readFileSync(path.join(root, 'public', p), 'utf8');
+const readBin = (p) => fs.readFileSync(path.join(root, 'public', p));
 const b64 = (p, mime) => `data:${mime};base64,${readBin(p).toString('base64')}`;
 
 // 1. шрифты: fonts.css + сами woff2 в base64
@@ -39,7 +39,7 @@ const images = {
   'img/instrument.jpg': 'image/jpeg'
 };
 for (const [file, mime] of Object.entries(images)) {
-  if (!fs.existsSync(path.join(root, file))) { console.warn('нет файла', file); continue; }
+  if (!fs.existsSync(path.join(root, 'public', file))) { console.warn('нет файла', file); continue; }
   html = html.split(`"${file}"`).join(`"${b64(file, mime)}"`);
 }
 
@@ -51,7 +51,7 @@ const leftovers = [...html.matchAll(/(?:src|href)="((?!data:|#|tel:|mailto:)[^"]
   .map((m) => m[1])
   .filter((u) => !/^https?:\/\//.test(u));
 
-const out = 'os-demo.html';
+const out = path.join(root, 'os-demo.html');
 fs.writeFileSync(path.join(root, out), html, 'utf8');
 const size = fs.statSync(path.join(root, out)).size;
 
