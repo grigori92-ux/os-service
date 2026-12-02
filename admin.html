@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ОСЬ — админка сервиса</title>
+<link rel="stylesheet" href="fonts/fonts.css" />
+<style>
+  :root {
+    --ink:#0b0b0c; --ink-2:#141416; --ink-3:#1d1d20; --paper:#f4f2ed;
+    --line:rgba(255,255,255,.13); --on:#f6f4ef; --dim:rgba(246,244,239,.6);
+    --accent:#d9542b; --ok:#4bbf7f; --warn:#e0a33a;
+    --disp:'Unbounded',system-ui,sans-serif; --text:'Manrope',system-ui,sans-serif;
+    --mono:ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--ink);color:var(--on);font:400 15px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+  h1,h2,h3{margin:0;font-family:var(--disp);font-weight:600;letter-spacing:-.03em;line-height:1.1}
+  p{margin:0}
+  a{color:inherit}
+  button,input{font:inherit;color:inherit}
+  .wrap{max-width:1080px;margin-inline:auto;padding:0 24px}
+  .top{display:flex;align-items:center;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo__m{width:24px;height:24px;border-radius:50%;border:6px solid var(--accent)}
+  .logo__n{font-family:var(--disp);font-weight:700;letter-spacing:.16em;font-size:16px}
+  .top__sp{margin-left:auto}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;
+    border-radius:100px;border:1px solid var(--line);background:transparent;color:var(--on);
+    font-weight:700;font-size:14px;cursor:pointer;transition:background .16s,border-color .16s,opacity .16s}
+  .btn:hover{background:rgba(255,255,255,.07)}
+  .btn--accent{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn--accent:hover{background:#f0683a;border-color:#f0683a}
+  .btn--sm{min-height:34px;padding:0 12px;font-size:12.5px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .login{max-width:380px;margin:14vh auto;padding:32px;background:var(--ink-2);border:1px solid var(--line);border-radius:20px}
+  .login h1{font-size:26px;margin-bottom:8px}
+  .login p{color:var(--dim);font-size:14px;margin-bottom:24px}
+  .inp{width:100%;min-height:48px;padding:0 16px;background:rgba(255,255,255,.05);
+    border:1px solid var(--line);border-radius:12px;color:var(--on)}
+  .inp:focus{outline:none;border-color:var(--accent)}
+  .err{color:#e2564a;font-size:13px;margin-top:12px;font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+  .stat{padding:20px;background:var(--ink-2);border:1px solid var(--line);border-radius:16px}
+  .stat b{display:block;font-family:var(--disp);font-size:30px;letter-spacing:-.04em}
+  .stat span{display:block;margin-top:6px;font-size:12.5px;color:var(--dim)}
+  .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .toolbar h2{font-size:18px;font-family:var(--text);font-weight:800;letter-spacing:-.01em}
+  .list{display:grid;gap:12px;padding-bottom:48px}
+  .b{padding:20px;background:var(--ink-2);border:1px solid var(--line);border-radius:16px;display:grid;
+    grid-template-columns:64px 1fr auto;gap:16px;align-items:start}
+  .b__time{font:700 15px/1 var(--mono);color:var(--accent)}
+  .b__t{font-family:var(--text);font-weight:800;font-size:16px;letter-spacing:-.01em}
+  .b__meta{color:var(--dim);font-size:13px;margin-top:4px}
+  .b__note{margin-top:8px;font-size:13px;color:var(--dim);font-style:italic}
+  .b__right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .badge{padding:5px 11px;border-radius:100px;font-size:11.5px;font-weight:800;
+    background:rgba(217,84,43,.14);color:#f0683a;border:1px solid rgba(217,84,43,.3);white-space:nowrap}
+  .badge--done{background:rgba(75,191,127,.14);color:var(--ok);border-color:rgba(75,191,127,.35)}
+  .badge--work{background:rgba(224,163,58,.14);color:var(--warn);border-color:rgba(224,163,58,.35)}
+  .next{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .empty{padding:48px;text-align:center;color:var(--dim);background:var(--ink-2);
+    border:1px dashed var(--line);border-radius:16px}
+  .hint{color:var(--dim);font-size:13px;margin-top:8px}
+  @media(max-width:720px){.b{grid-template-columns:1fr;gap:10px}.b__right{align-items:flex-start}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="logo__m"></span><span class="logo__n">ОСЬ</span></div>
+    <span style="color:var(--dim);font-size:13px">панель владельца</span>
+    <div class="top__sp"></div>
+    <button class="btn btn--sm" id="logoutBtn" hidden>Выйти</button>
+  </header>
+
+  <section class="login" id="loginBox">
+    <h1>Вход</h1>
+    <p>Пароль владельца. В демо — <b>os-admin</b></p>
+    <form id="loginForm">
+      <input class="inp" id="pass" type="password" placeholder="Пароль" autocomplete="current-password" />
+      <p class="err" id="loginErr" hidden></p>
+      <button class="btn btn--accent" type="submit" style="width:100%;margin-top:16px">Войти</button>
+    </form>
+  </section>
+
+  <main id="panel" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <h2>Заявки</h2>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <input class="inp" id="dateFilter" type="date" style="min-height:38px;width:170px;font-size:13px" />
+        <button class="btn btn--sm" id="clearDate">Все</button>
+        <button class="btn btn--sm" id="refresh">Обновить</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+  </main>
+</div>
+
+<script>
+const STATUSES = ['Принят', 'Диагностика', 'В работе', 'Готово'];
+const $ = (s) => document.querySelector(s);
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, {
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    ...opts
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.message || data.error || 'HTTP ' + r.status); e.code = r.status; throw e; }
+  return data;
+}
+
+async function checkAuth() {
+  const { admin } = await api('/admin/me');
+  if (admin) showPanel(); else showLogin();
+}
+
+function showLogin() {
+  $('#loginBox').hidden = false;
+  $('#panel').hidden = true;
+  $('#logoutBtn').hidden = true;
+}
+
+function showPanel() {
+  $('#loginBox').hidden = true;
+  $('#panel').hidden = false;
+  $('#logoutBtn').hidden = false;
+  load();
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#loginErr').hidden = true;
+  try {
+    await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pass').value }) });
+    showPanel();
+  } catch (err) {
+    $('#loginErr').textContent = err.message;
+    $('#loginErr').hidden = false;
+  }
+});
+
+$('#logoutBtn').addEventListener('click', async () => {
+  await api('/admin/logout', { method: 'POST' });
+  showLogin();
+});
+
+async function load() {
+  const date = $('#dateFilter').value || '';
+  const data = await api('/admin/bookings' + (date ? '?date=' + date : ''));
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${data.stats.today}</b><span>заявок на сегодня</span></div>
+    <div class="stat"><b>${data.stats.total}</b><span>всего в базе</span></div>
+    <div class="stat"><b>${data.bookings.filter(b => b.status === 0).length}</b><span>ждут подтверждения</span></div>`;
+
+  if (!data.bookings.length) {
+    $('#list').innerHTML = '<div class="empty">Заявок нет. Клиент запишется — появится здесь, и придёт уведомление.</div>';
+    return;
+  }
+
+  $('#list').innerHTML = data.bookings.map((b) => {
+    const badgeCls = b.status === 3 ? 'badge badge--done' : b.status >= 2 ? 'badge badge--work' : 'badge';
+    const next = b.status < 3 ? `<button class="btn btn--sm" data-next="${b.id}" data-status="${b.status + 1}">→ ${STATUSES[b.status + 1]}</button>` : '';
+    return `<article class="b">
+      <div class="b__time">${b.slot}</div>
+      <div>
+        <div class="b__t">${esc(b.car)}${b.plate ? ' · ' + esc(b.plate) : ''}</div>
+        <div class="b__meta">${esc(b.date)} · ${esc(b.client_name || 'без имени')} · ${esc(b.phone)}</div>
+        <div class="b__meta">${esc((SERVICES[b.service] || b.service))}</div>
+        ${b.note ? `<div class="b__note">«${esc(b.note)}»</div>` : ''}
+      </div>
+      <div class="b__right">
+        <span class="${badgeCls}">${b.statusName}</span>
+        <div class="next">${next}</div>
+      </div>
+    </article>`;
+  }).join('');
+
+  document.querySelectorAll('[data-next]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        await api('/admin/bookings/' + btn.dataset.next, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: Number(btn.dataset.status) })
+        });
+        load();
+      } catch { btn.disabled = false; }
+    });
+  });
+}
+
+const SERVICES = {
+  to: 'ТО по регламенту', diag: 'Компьютерная диагностика', brakes: 'Тормозная система',
+  tires: 'Шиномонтаж и балансировка', electric: 'Электрика и датчики', ac: 'Кондиционер'
+};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('#refresh').addEventListener('click', load);
+$('#clearDate').addEventListener('click', () => { $('#dateFilter').value = ''; load(); });
+$('#dateFilter').addEventListener('change', load);
+setInterval(() => { if (!$('#panel').hidden) load().catch(() => {}); }, 15000);
+
+checkAuth().catch(showLogin);
+</script>
+</body>
+</html>

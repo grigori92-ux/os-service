@@ -1,0 +1,8 @@
+# база данных и логи — не публикуем
+data/
+*.log
+
+# служебное
+node_modules/
+os-demo.html
+_src/

@@ -1,0 +1,26 @@
+# Деплой на Render: https://render.com → New → Blueprint → указать этот репозиторий
+services:
+  - type: web
+    name: os-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      # ОБЯЗАТЕЛЬНО поменяйте: это пароль владельца в /admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # Демо: код входа виден в ответе API. Для реального клиента поставьте 0
+      # и подключите отправку по SMS.
+      - key: SHOW_DEMO_CODE
+        value: "1"
+      # Уведомления владельцу в Telegram (необязательно)
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    # База SQLite живёт в контейнере. На бесплатном плане диск эфемерный:
+    # данные переживут перезапуск процесса, но не пересборку.
+    # Для постоянного хранения подключите Disk и смонтируйте в /app/data.
