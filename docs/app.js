@@ -486,6 +486,7 @@
         btn.disabled = true;
         try {
           if (stage === 'phone') {
+            btn.textContent = 'Отправляю…';
             const res = await requestCode(phone);
             stage = 'code';
             $('#codeWrap').hidden = false;
@@ -500,10 +501,12 @@
             const code = $('#loginCode').value.trim();
             if (code.replace(/\D/g, '').length !== 6) return showErr('Код из шести цифр');
             await verifyCode(phone, code);
+            btn.textContent = 'Проверяю…';
             await loadRemote();
             renderAuth();
             updateBadge();
             renderCabinet();
+            toast('Вы вошли. Показаны только ваши записи.');
           }
         } catch (e) {
           showErr(e.message || 'Не получилось');
@@ -570,11 +573,30 @@
         </div>`;
       }).join('');
 
+    const masked = (() => {
+      const d = String(AUTH.client.phone).replace(/\D/g, '');
+      return d.length >= 11 ? `+${d[0]} ${d.slice(1, 4)} ***-**-${d.slice(-2)}` : AUTH.client.phone;
+    })();
+
     body.innerHTML = `
+      <div class="cabauth">
+        <span>Вы вошли как <b>${masked}</b></span>
+        <button class="btn btn--ghost btn--sm" type="button" id="exitBtn">Выйти</button>
+      </div>
       <div class="cab">${tickets}</div>
       ${rows ? `<section class="hist"><h2>История</h2>${rows}</section>` : ''}
       ${API && AUTH.client ? `<div class="cabfoot"><button class="btn btn--ghost btn--sm" id="deleteMe" type="button">Удалить мои данные</button>
         <p class="hint">Удалятся заявки, история и сам аккаунт. Восстановить нельзя.</p></div>` : ''}`;
+
+    const exit = $('#exitBtn');
+    if (exit) {
+      exit.addEventListener('click', () => {
+        setToken('');
+        AUTH.client = null;
+        state.bookings = []; state.history = [];
+        renderAuth(); updateBadge(); renderCabinet();
+      });
+    }
 
     const del = $('#deleteMe');
     if (del) {
