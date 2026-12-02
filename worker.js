@@ -347,7 +347,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === '/health') {
+    if (url.pathname === '/health' || url.pathname === '/api/health') {
       try {
         const b = await env.DB.prepare('SELECT COUNT(*) AS c FROM bookings').first();
         const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM clients').first();
