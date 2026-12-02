@@ -4,7 +4,7 @@ FROM node:24-alpine
 WORKDIR /app
 
 COPY server.mjs schema.sql ./
-COPY public ./public
+COPY docs ./docs
 
 RUN mkdir -p /app/data && addgroup -S app && adduser -S app -G app \
     && chown -R app:app /app

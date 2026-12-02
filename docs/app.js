@@ -39,26 +39,42 @@
   // file:// или статичный хостинг → работаем локально в localStorage
   let API = null;
 
-  // определяем режим на старте: есть сервер — работаем с ним, нет — локально
+  // адрес бэкенда: на GitHub Pages он живёт отдельно, на своём домене — рядом
+  const API_ORIGIN = location.hostname.endsWith('github.io')
+    ? 'https://os-service.grigori92.workers.dev'
+    : '';
+
+  const TOKEN_KEY = 'os_token';
+  const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
+  const setToken = (t) => {
+    try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {}
+  };
+
+  // определяем режим на старте: есть бэкенд — работаем с ним, нет — локально
   async function detectApi() {
     if (location.protocol === 'file:') return null;
     try {
-      const r = await fetch('/api/health', { cache: 'no-store' });
+      const r = await fetch(API_ORIGIN + '/api/health', { cache: 'no-store' });
       if (!r.ok) return null;
       const d = await r.json();
-      return d && d.ok ? '/api' : null;
+      return d && d.ok ? API_ORIGIN + '/api' : null;
     } catch { return null; }
   }
 
+  function authHeaders(extra = {}) {
+    const t = getToken();
+    return { accept: 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}), ...extra };
+  }
+
   async function apiGet(path) {
-    const r = await fetch(API + path, { headers: { accept: 'application/json' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const r = await fetch(API + path, { headers: authHeaders() });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.code = r.status; throw e; }
     return r.json();
   }
   async function apiPost(path, body) {
     const r = await fetch(API + path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: authHeaders({ 'content-type': 'application/json' }),
       body: JSON.stringify(body)
     });
     const data = await r.json().catch(() => ({}));
@@ -66,7 +82,7 @@
     return data;
   }
   async function apiDelete(path) {
-    const r = await fetch(API + path, { method: 'DELETE' });
+    const r = await fetch(API + path, { method: 'DELETE', headers: authHeaders() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -117,6 +133,7 @@
 
   async function verifyCode(phone, code) {
     const d = await apiPost('/auth/verify', { phone, code });
+    if (d.token) setToken(d.token);
     AUTH.client = d.client;
     return d;
   }
@@ -565,6 +582,7 @@
         del.disabled = true;
         try {
           await apiDelete('/me');
+          setToken('');
           AUTH.client = null;
           state.bookings = []; state.history = [];
           renderAuth();

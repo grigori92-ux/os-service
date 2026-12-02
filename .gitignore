@@ -6,3 +6,5 @@ data/
 node_modules/
 os-demo.html
 _src/
+
+.cf-token

@@ -5,7 +5,7 @@ compatibility_date = "2026-11-01"
 
 # Статику отдаёт привязка ASSETS; воркер вызывается только для API
 [assets]
-directory = "./public"
+directory = "./docs"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/health"]
 
@@ -13,7 +13,7 @@ run_worker_first = ["/api/*", "/health"]
 [[d1_databases]]
 binding = "DB"
 database_name = "os-service-db"
-database_id = "ПОДСТАВИТЬ_ID"
+database_id = "4ce3d781-bc04-4d1e-9fed-ff1cba2547d4"
 
 [vars]
 ADMIN_PASSWORD = "os-admin"

@@ -15,10 +15,17 @@ const HOURS = ['09:00', '10:30', '12:00', '13:30', '15:00', '16:30', '18:00'];
 const STATUSES = ['Принят', 'Диагностика', 'В работе', 'Готово'];
 
 /* ── утилиты ─────────────────────────────────────────────── */
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type, authorization',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+  'access-control-max-age': '86400'
+};
+
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS, ...headers }
   });
 
 const setCookie = (name, value, maxAge = 31536000) =>
@@ -97,8 +104,14 @@ async function notifyOwner(env, booking, client) {
 }
 
 /* ── сессии ──────────────────────────────────────────────── */
+const bearer = (req) => {
+  const h = req.headers.get('authorization') || '';
+  const m = h.match(/^Bearer\s+(.+)$/i);
+  return m ? m[1].trim() : null;
+};
+
 async function currentClient(env, req) {
-  const token = parseCookies(req).os_session;
+  const token = bearer(req) || parseCookies(req).os_session;
   if (!token) return null;
   const row = await env.DB.prepare(
     'SELECT c.* FROM sessions s JOIN clients c ON c.id = s.client_id WHERE s.token = ?'
@@ -106,7 +119,13 @@ async function currentClient(env, req) {
   return row || null;
 }
 
-const isAdmin = (req) => parseCookies(req).os_admin === 'yes';
+async function isAdmin(req, env) {
+  if (parseCookies(req).os_admin === 'yes') return true;
+  const t = bearer(req);
+  if (!t || !t.startsWith('adm_')) return false;
+  const row = await env.DB.prepare('SELECT token FROM sessions WHERE token = ? AND client_id = ?').bind(t, 'admin').first();
+  return Boolean(row);
+}
 
 /* ── API ─────────────────────────────────────────────────── */
 async function api(req, env, url) {
@@ -181,7 +200,7 @@ async function api(req, env, url) {
       .bind(token, client.id, nowIso()).run();
 
     await audit(env, 'login_ok', phone, ip);
-    return json({ client: { phone: client.phone, name: client.name } }, 200, { 'set-cookie': setCookie('os_session', token) });
+    return json({ client: { phone: client.phone, name: client.name }, token }, 200, { 'set-cookie': setCookie('os_session', token) });
   }
 
   if (method === 'POST' && seg === 'auth/logout') {
@@ -277,17 +296,20 @@ async function api(req, env, url) {
     if (String(body.password || '') !== (env.ADMIN_PASSWORD || 'os-admin')) {
       return json({ error: 'bad password', message: 'Неверный пароль' }, 401);
     }
-    return json({ ok: true }, 200, { 'set-cookie': setCookie('os_admin', 'yes', 86400) });
+    const t = 'adm_' + uuid().replace(/-/g, '');
+    await env.DB.prepare('INSERT INTO sessions (token, client_id, created_at) VALUES (?, ?, ?)')
+      .bind(t, 'admin', nowIso()).run();
+    return json({ ok: true, token: t }, 200, { 'set-cookie': setCookie('os_admin', 'yes', 86400) });
   }
 
   if (method === 'POST' && seg === 'admin/logout') {
     return json({ ok: true }, 200, { 'set-cookie': setCookie('os_admin', '', 0) });
   }
 
-  if (method === 'GET' && seg === 'admin/me') return json({ admin: isAdmin(req) });
+  if (method === 'GET' && seg === 'admin/me') return json({ admin: await isAdmin(req, env) });
 
   if (method === 'GET' && seg === 'admin/bookings') {
-    if (!isAdmin(req)) return json({ error: 'unauthorized' }, 401);
+    if (!(await isAdmin(req, env))) return json({ error: 'unauthorized' }, 401);
     const date = url.searchParams.get('date');
     const rows = date
       ? (await env.DB.prepare(
@@ -309,7 +331,7 @@ async function api(req, env, url) {
 
   const patch = seg.match(/^admin\/bookings\/(\d+)$/);
   if (method === 'PATCH' && patch) {
-    if (!isAdmin(req)) return json({ error: 'unauthorized' }, 401);
+    if (!(await isAdmin(req, env))) return json({ error: 'unauthorized' }, 401);
     const body = await req.json().catch(() => ({}));
     const status = Number(body.status);
     if (!Number.isInteger(status) || status < 0 || status > 3) return json({ error: 'bad status' }, 400);
@@ -336,6 +358,9 @@ export default {
     }
 
     if (url.pathname.startsWith('/api/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: CORS });
+      }
       try { return await api(request, env, url); }
       catch (e) { return json({ error: 'server error', message: String(e.message).slice(0, 120) }, 500); }
     }

@@ -4,7 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ОСЬ — админка сервиса</title>
-<link rel="stylesheet" href="fonts/fonts.css" />
 <style>
   :root {
     --ink:#0b0b0c; --ink-2:#141416; --ink-3:#1d1d20; --paper:#f4f2ed;
@@ -103,9 +102,24 @@
 const STATUSES = ['Принят', 'Диагностика', 'В работе', 'Готово'];
 const $ = (s) => document.querySelector(s);
 
+const API_BASE = location.hostname.endsWith('github.io')
+  ? 'https://os-service.grigori92.workers.dev/api'
+  : '/api';
+
+const ADMIN_TOKEN_KEY = 'os_admin_token';
+const getAdminToken = () => { try { return localStorage.getItem(ADMIN_TOKEN_KEY) || ''; } catch { return ''; } };
+const setAdminToken = (t) => {
+  try { t ? localStorage.setItem(ADMIN_TOKEN_KEY, t) : localStorage.removeItem(ADMIN_TOKEN_KEY); } catch {}
+};
+
 async function api(path, opts = {}) {
-  const r = await fetch('/api' + path, {
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
+  const token = getAdminToken();
+  const r = await fetch(API_BASE + path, {
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      ...(token ? { authorization: 'Bearer ' + token } : {})
+    },
     ...opts
   });
   const data = await r.json().catch(() => ({}));
@@ -135,7 +149,8 @@ $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#loginErr').hidden = true;
   try {
-    await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pass').value }) });
+    const res = await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pass').value }) });
+    if (res && res.token) setAdminToken(res.token);
     showPanel();
   } catch (err) {
     $('#loginErr').textContent = err.message;
@@ -145,6 +160,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
 
 $('#logoutBtn').addEventListener('click', async () => {
   await api('/admin/logout', { method: 'POST' });
+  setAdminToken('');
   showLogin();
 });
 
