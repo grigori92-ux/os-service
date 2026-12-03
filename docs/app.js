@@ -911,6 +911,14 @@
   renderAuth();
   updateBadge();
 
+  // если человек уже начал вводить — не перерисовываем форму у него под руками
+  function formTouched() {
+    return ['loginPhone', 'loginCode', 'carModel', 'phone', 'note'].some((id) => {
+      const el = document.getElementById(id);
+      return el && String(el.value || '').trim();
+    });
+  }
+
   // 2. Сервер подключается вторым шагом и только дополняет то, что уже видно.
   (async () => {
     API = await detectApi();
@@ -919,7 +927,9 @@
     if (API && AUTH.client) await loadRemote();
     renderAuth();
     updateBadge();
-    if (document.body.dataset.view === 'cabinet') renderCabinet();
-    if (document.body.dataset.view === 'booking') buildSlots();
+    if (!formTouched()) {
+      if (document.body.dataset.view === 'cabinet') renderCabinet();
+      if (document.body.dataset.view === 'booking') buildSlots();
+    }
   })();
 })();
