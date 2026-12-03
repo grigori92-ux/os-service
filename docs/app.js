@@ -557,7 +557,7 @@
             <button class="btn btn--accent" type="button" id="loginBtn">Получить код</button>
             <a class="btn btn--ghost" href="#booking">Записаться</a>
           </div>
-          <p class="hint" style="margin-top:16px">Демо: код печатается в консоли сервера и показывается здесь. В продакшене уходит по SMS.</p>
+          <p class="hint" style="margin-top:16px">Демо: код показывается здесь. В рабочей версии он приходит по SMS.</p>
         </div>`;
 
       let stage = 'phone';
