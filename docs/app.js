@@ -2,8 +2,12 @@
    ОСЬ — автосервис. Логика: данные, роутинг, запись, кабинет, ассистент.
    Без зависимостей. Состояние — localStorage.
    ═══════════════════════════════════════════════════════════ */
-(() => {
+(function () {
   'use strict';
+
+  // класс .js ставим здесь: если скрипт не загрузился, текст остаётся видимым
+  document.documentElement.classList.remove('no-js');
+  document.documentElement.classList.add('js');
 
   /* ── Данные ─────────────────────────────────────────────── */
   const SERVICES = [
@@ -57,19 +61,25 @@
   // определяем режим на старте: есть бэкенд — работаем с ним, нет — локально
   async function detectApi() {
     if (location.protocol === 'file:') return null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const ping = async () => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
       try {
-        const r = await fetch(API_ORIGIN + '/api/health', { cache: 'no-store' });
+        const r = await fetch(API_ORIGIN + '/api/health', { cache: 'no-store', signal: ctrl.signal });
         if (!r.ok) return null;
         const d = await r.json();
-        if (d && d.ok) return API_ORIGIN + '/api';
-        return null;
-      } catch {
-        // одна повторная попытка: сеть до Cloudflare иногда рвётся на первом запросе
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
+        return d && d.ok ? API_ORIGIN + '/api' : null;
+      } finally {
+        clearTimeout(timer);
       }
+    };
+    try {
+      return await ping();
+    } catch {
+      // одна повторная попытка: сеть до Cloudflare иногда рвётся на первом запросе
+      await new Promise((r) => setTimeout(r, 600));
+      try { return await ping(); } catch { return null; }
     }
-    return null;
   }
 
   function authHeaders(extra = {}) {
@@ -150,13 +160,17 @@
   }
 
   /* вход вынесен в шапку: видно, кто вошёл */
+  let apiKnown = false;
+
   function renderAuth() {
     const el = $('#authBtn');
     const bar = $('#modebar');
-    if (bar) bar.hidden = !!API;
-    document.body.classList.toggle('has-modebar', !API);
+    // пока сервер не проверен, кнопку не прячем: интерфейс не должен ждать сеть
+    const demoMode = apiKnown && !API;
+    if (bar) bar.hidden = !demoMode;
+    document.body.classList.toggle('has-modebar', demoMode);
     if (!el) return;
-    if (!API) { el.hidden = true; return; }
+    if (demoMode) { el.hidden = true; return; }
     el.hidden = false;
     if (AUTH.client) {
       const d = AUTH.client.phone.replace(/\D/g, '');
@@ -216,10 +230,27 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
-  }, { threshold: .12, rootMargin: '0px 0px -40px' });
-  const observe = () => $$('[data-reveal]:not(.is-in)').forEach((el) => io.observe(el));
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+    }, { threshold: .12, rootMargin: '0px 0px -40px' })
+    : null;
+
+  const observe = () => {
+    if (!io) { $$('[data-reveal]').forEach((el) => el.classList.add('is-in')); return; }
+    $$('[data-reveal]:not(.is-in)').forEach((el) => io.observe(el));
+  };
+
+  // страховка: то, что уже в экране, показываем даже если наблюдатель промолчал
+  const revealVisible = () => {
+    $$('[data-reveal]:not(.is-in)').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 120 && r.bottom > -120) el.classList.add('is-in');
+    });
+  };
+  setTimeout(revealVisible, 600);
+  window.addEventListener('load', revealVisible);
+  window.addEventListener('orientationchange', revealVisible);
 
   /* ── Роутинг ────────────────────────────────────────────── */
   const views = { home: $('#home'), booking: $('#booking'), cabinet: $('#cabinet') };
@@ -829,15 +860,24 @@
   });
 
   /* ── Старт ──────────────────────────────────────────────── */
+  // 1. Интерфейс поднимается сразу, без ожидания сети: разметка, роутинг,
+  //    появление блоков, кнопки. Иначе на медленной сети экран остаётся пустым.
+  route();
+  wireHeroSlots();
+  renderAuth();
+  updateBadge();
+
+  // 2. Сервер подключается вторым шагом и только дополняет то, что уже видно.
   (async () => {
     API = await detectApi();
+    apiKnown = true;
     if (API) {
       await whoAmI();
       if (AUTH.client) await loadRemote();
     }
     renderAuth();
-    wireHeroSlots();
     updateBadge();
-    route();
+    if (document.body.dataset.view === 'cabinet') renderCabinet();
+    if (document.body.dataset.view === 'booking') buildSlots();
   })();
 })();
