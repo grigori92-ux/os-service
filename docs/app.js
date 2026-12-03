@@ -487,9 +487,11 @@
 
   function renderCabinet() {
     const body = $('#cabinetBody');
+    // один снимок сессии на весь рендер: пока рисуем, ответ сервера может её сбросить
+    const me = AUTH.client;
 
-    // на сервере кабинет личный: без входа показываем форму с кодом
-    if (API && !AUTH.client) {
+    // кабинет личный: без входа показываем форму с кодом (и когда сервер молчит)
+    if (!me) {
       body.innerHTML = `
         <div class="done" style="max-width:520px">
           <h2 class="done__t">Вход в кабинет</h2>
@@ -616,8 +618,9 @@
       }).join('');
 
     const masked = (() => {
-      const d = String(AUTH.client.phone).replace(/\D/g, '');
-      return d.length >= 11 ? `+${d[0]} ${d.slice(1, 4)} ***-**-${d.slice(-2)}` : AUTH.client.phone;
+      const phone = me && me.phone ? String(me.phone) : '';
+      const d = phone.replace(/\D/g, '');
+      return d.length >= 11 ? `+${d[0]} ${d.slice(1, 4)} ***-**-${d.slice(-2)}` : phone;
     })();
 
     body.innerHTML = `
@@ -627,7 +630,7 @@
       </div>
       <div class="cab">${tickets}</div>
       ${rows ? `<section class="hist"><h2>История</h2>${rows}</section>` : ''}
-      ${API && AUTH.client ? `<div class="cabfoot"><button class="btn btn--ghost btn--sm" id="deleteMe" type="button">Удалить мои данные</button>
+      ${API && me ? `<div class="cabfoot"><button class="btn btn--ghost btn--sm" id="deleteMe" type="button">Удалить мои данные</button>
         <p class="hint">Удалятся заявки, история и сам аккаунт. Восстановить нельзя.</p></div>` : ''}`;
 
     const exit = $('#exitBtn');
