@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ОСЬ — админка сервиса</title>
+<title>ОСЬ: админка сервиса</title>
 <style>
   :root {
     --ink:#0b0b0c; --ink-2:#141416; --ink-3:#1d1d20; --paper:#f4f2ed;
@@ -76,7 +76,7 @@
 
   <section class="login" id="loginBox">
     <h1>Вход</h1>
-    <p>Пароль владельца. В демо — <b>os-admin</b></p>
+    <p>Пароль владельца. В демо: <b>os-admin</b></p>
     <form id="loginForm">
       <input class="inp" id="pass" type="password" placeholder="Пароль" autocomplete="current-password" />
       <p class="err" id="loginErr" hidden></p>
@@ -173,13 +173,13 @@ async function load() {
     <div class="stat"><b>${data.bookings.filter(b => b.status === 0).length}</b><span>ждут подтверждения</span></div>`;
 
   if (!data.bookings.length) {
-    $('#list').innerHTML = '<div class="empty">Заявок нет. Клиент запишется — появится здесь, и придёт уведомление.</div>';
+    $('#list').innerHTML = '<div class="empty">Заявок нет. Клиент запишется, заявка появится здесь, и придёт уведомление.</div>';
     return;
   }
 
   $('#list').innerHTML = data.bookings.map((b) => {
     const badgeCls = b.status === 3 ? 'badge badge--done' : b.status >= 2 ? 'badge badge--work' : 'badge';
-    const next = b.status < 3 ? `<button class="btn btn--sm" data-next="${b.id}" data-status="${b.status + 1}">→ ${STATUSES[b.status + 1]}</button>` : '';
+    const next = b.status < 3 ? `<button class="btn btn--sm" data-next="${b.id}" data-status="${b.status + 1}">${STATUSES[b.status + 1]}</button>` : '';
     return `<article class="b">
       <div class="b__time">${b.slot}</div>
       <div>
