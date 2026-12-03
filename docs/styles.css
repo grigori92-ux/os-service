@@ -302,7 +302,7 @@ body[data-view="cabinet"] .hdr .nav a:hover { color: var(--accent); }
 
 .slist { border-top: 1px solid var(--line-l); }
 .srow {
-  display: grid; grid-template-columns: 64px 1fr auto; gap: var(--s5);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5);
   align-items: baseline;
   padding-block: var(--s5);
   border-bottom: 1px solid var(--line-l);
@@ -687,8 +687,8 @@ html.js [data-reveal].is-in { opacity: 1; transform: none; }
   }
   .slotbar { margin-top: var(--s7); border-radius: var(--r-3); padding: var(--s4); gap: var(--s4); }
   .stats__in { grid-template-columns: 1fr 1fr; gap: var(--s5); }
-  .srow { grid-template-columns: 40px 1fr; gap: var(--s3) var(--s4); }
-  .srow__right { grid-column: 2; text-align: left; display: flex; gap: var(--s4); align-items: baseline; }
+  .srow { grid-template-columns: 1fr; gap: var(--s3); }
+  .srow__right { grid-column: 1; text-align: left; display: flex; gap: var(--s4); align-items: baseline; }
   .srow__dur { margin-top: 0; }
   .fld__row { grid-template-columns: 1fr; }
   .faq__in { grid-template-columns: 1fr; gap: var(--s6); }
