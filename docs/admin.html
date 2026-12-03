@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="api-origin" content="https://os-service.grigori92.workers.dev" />
 <title>ОСЬ: админка сервиса</title>
 <style>
   :root {
@@ -102,9 +103,13 @@
 const STATUSES = ['Принят', 'Диагностика', 'В работе', 'Готово'];
 const $ = (s) => document.querySelector(s);
 
-const API_BASE = location.hostname.endsWith('github.io')
-  ? 'https://os-service.grigori92.workers.dev/api'
-  : '/api';
+// адрес API: сначала мета-тег, иначе тот же домен (а на github.io — отдельный воркер)
+const API_ORIGIN = (() => {
+  const meta = document.querySelector('meta[name="api-origin"]');
+  if (meta && meta.content.trim()) return meta.content.trim().replace(/\/+$/, '');
+  return location.hostname.endsWith('github.io') ? 'https://os-service.grigori92.workers.dev' : '';
+})();
+const API_BASE = API_ORIGIN + '/api';
 
 const ADMIN_TOKEN_KEY = 'os_admin_token';
 const getAdminToken = () => { try { return localStorage.getItem(ADMIN_TOKEN_KEY) || ''; } catch { return ''; } };
