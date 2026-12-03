@@ -703,6 +703,13 @@ html.js [data-reveal].is-in { opacity: 1; transform: none; }
 
 @media (max-width: 560px) {
   .wrap { padding-inline: var(--s4); }
+  .hdr__in { gap: var(--s3); }
+  .hdr__right { gap: var(--s3); }
+  .logo__sub { display: none; }
+  .logo__name { font-size: 15px; }
+  .logo__mark { width: 22px; height: 22px; border-width: 5px; }
+  .hdr__auth { padding: 8px 12px; font-size: 13px; }
+  .hdr .btn--sm { padding-inline: 14px; }
   .hero { padding-top: 118px; }
   .hero__title { font-size: clamp(30px, 9vw, 44px); }
   .hero__cta .btn { flex: 1 1 auto; }

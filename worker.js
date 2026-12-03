@@ -4,12 +4,14 @@
  */
 
 const SERVICES = [
+  /* @services:begin (генерируется rebrand.mjs из client.json) */
   { id: 'to', name: 'ТО по регламенту', price: 'от 4 900 ₽', dur: '1–2 часа' },
   { id: 'diag', name: 'Компьютерная диагностика', price: '1 500 ₽', dur: '40 минут' },
   { id: 'brakes', name: 'Тормозная система', price: 'от 3 800 ₽', dur: '2 часа' },
   { id: 'tires', name: 'Шиномонтаж и балансировка', price: '2 400 ₽', dur: '45 минут' },
   { id: 'electric', name: 'Электрика и датчики', price: 'от 2 200 ₽', dur: 'от 1 часа' },
   { id: 'ac', name: 'Кондиционер', price: '3 100 ₽', dur: '1 час' }
+  /* @services:end */
 ];
 const HOURS = ['09:00', '10:30', '12:00', '13:30', '15:00', '16:30', '18:00'];
 const STATUSES = ['Принят', 'Диагностика', 'В работе', 'Готово'];

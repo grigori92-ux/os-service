@@ -60,12 +60,28 @@ npx wrangler deploy
 
 ## Как из этого делать следующий сайт
 
-1. Скопировать папку, поменять тексты в `docs/index.html`, цвета в `docs/styles.css` (`--accent`), услуги в `worker.js` (`SERVICES`) и в `docs/app.js`.
-2. Создать базу: `npx wrangler d1 create <имя>` → id в `wrangler.toml` → `npx wrangler d1 execute <имя> --remote --file=./schema.sql -y`.
-3. `npx wrangler deploy`, репозиторий на GitHub, Pages из папки `/docs`.
+Всё, что меняется под клиента, лежит в `client.json`, а применяется одной командой:
+
+```bash
+node rebrand.mjs client.json            # примерка
+node rebrand.mjs client.json --write    # применить
+node rebrand.mjs client.json --out ../клиент   # собрать отдельную копию
+```
+
+Название, телефон, адрес, часы, мастер, акцентный цвет, SEO, домен и список услуг
+подставляются сами. Что докрутить руками (фото, тексты блоков, отзыв, FAQ, политика)
+и как повесить домен клиента — в `HANDOFF.md`.
+
+Пример живой: `clients/example-garage12.json` → `node rebrand.mjs clients/example-garage12.json --out ../garage12`.
+
+### Домен и первая база
+
+1. Домен: раздел 3 в `HANDOFF.md` (вариант А — Pages + API отдельно, вариант Б — всё на воркере).
+2. Своя база: `npx wrangler d1 create <имя>-db` → id в `wrangler.toml` → `npx wrangler d1 execute <имя>-db --remote --file=./schema.sql -y`.
+3. `npx wrangler deploy`.
 4. Пароль админки: `npx wrangler secret put ADMIN_PASSWORD`.
 
-Время на новый сайт — вечер, если контент готов.
+Время на новый сайт под клиента — 15 минут на данные, 2–3 часа на тексты и фото.
 
 ## Деньги
 
