@@ -53,6 +53,11 @@
   })();
 
   const TOKEN_KEY = 'os_token';
+  // одна маска на весь сайт: в шапке и в кабинете номер выглядит одинаково
+  const maskPhone = (phone) => {
+    const d = String(phone || '').replace(/\D/g, '');
+    return d.length >= 11 ? `+${d[0]} ${d.slice(1, 4)} ***-**-${d.slice(-2)}` : String(phone || '');
+  };
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
   const setToken = (t) => {
     try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {}
@@ -173,8 +178,7 @@
     if (demoMode) { el.hidden = true; return; }
     el.hidden = false;
     if (AUTH.client) {
-      const d = AUTH.client.phone.replace(/\D/g, '');
-      el.textContent = `+${d[0]} ${d.slice(1, 4)} ***-${d.slice(-4, -2)}-${d.slice(-2)}`;
+      el.textContent = maskPhone(AUTH.client.phone);
       el.classList.add('is-in');
       el.title = 'Вы вошли. Открыть кабинет';
     } else {
@@ -617,11 +621,7 @@
         </div>`;
       }).join('');
 
-    const masked = (() => {
-      const phone = me && me.phone ? String(me.phone) : '';
-      const d = phone.replace(/\D/g, '');
-      return d.length >= 11 ? `+${d[0]} ${d.slice(1, 4)} ***-**-${d.slice(-2)}` : phone;
-    })();
+    const masked = maskPhone(me && me.phone);
 
     body.innerHTML = `
       <div class="cabauth">
