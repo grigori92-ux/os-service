@@ -92,12 +92,22 @@
     return { accept: 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}), ...extra };
   }
 
+  // без сервера наружу не ходим: иначе запрос уйдёт относительным адресом
+  // и статичный хостинг ответит 405 — такое сообщение пользователю ничего не говорит
+  function noApi() {
+    const e = new Error('Сервер недоступен, работаем в демо-режиме');
+    e.code = 0;
+    return e;
+  }
+
   async function apiGet(path) {
+    if (!API) throw noApi();
     const r = await fetch(API + path, { headers: authHeaders() });
     if (!r.ok) { const e = new Error('HTTP ' + r.status); e.code = r.status; throw e; }
     return r.json();
   }
   async function apiPost(path, body) {
+    if (!API) throw noApi();
     const r = await fetch(API + path, {
       method: 'POST',
       headers: authHeaders({ 'content-type': 'application/json' }),
@@ -108,6 +118,7 @@
     return data;
   }
   async function apiDelete(path) {
+    if (!API) throw noApi();
     const r = await fetch(API + path, { method: 'DELETE', headers: authHeaders() });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
@@ -147,17 +158,45 @@
   /* ── Сессия клиента ─────────────────────────────────────── */
   const AUTH = { client: null };
 
+  // демо-режим живёт без сервера: код выдаём и проверяем сами, в памяти вкладки
+  const DEMO_CODE = { value: '', until: 0 };
+  const DEMO_CLIENT_KEY = 'os_client';
+
+  function getDemoClient() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DEMO_CLIENT_KEY) || 'null');
+      return d && d.phone ? d : null;
+    } catch { return null; }
+  }
+
+  function setDemoClient(c) {
+    try { c ? localStorage.setItem(DEMO_CLIENT_KEY, JSON.stringify(c)) : localStorage.removeItem(DEMO_CLIENT_KEY); } catch {}
+  }
+
   async function whoAmI() {
-    if (!API) return;
+    if (!API) { AUTH.client = getDemoClient(); return; }
     try { const d = await apiGet('/me'); AUTH.client = d.client || null; }
     catch { AUTH.client = null; }
   }
 
   async function requestCode(phone) {
+    if (!API) {
+      DEMO_CODE.value = String(Math.floor(100000 + Math.random() * 900000));
+      DEMO_CODE.until = Date.now() + 5 * 60 * 1000;
+      return { ok: true, demoCode: DEMO_CODE.value };
+    }
     return apiPost('/auth/request-code', { phone });
   }
 
   async function verifyCode(phone, code) {
+    if (!API) {
+      if (!DEMO_CODE.value || Date.now() > DEMO_CODE.until) throw new Error('Код истёк, запросите новый');
+      if (String(code).replace(/\D/g, '') !== DEMO_CODE.value) throw new Error('Код не подошёл');
+      DEMO_CODE.value = ''; DEMO_CODE.until = 0;
+      AUTH.client = { phone: phone.replace(/\D/g, '') };
+      setDemoClient(AUTH.client);
+      return { ok: true, client: AUTH.client };
+    }
     const d = await apiPost('/auth/verify', { phone, code });
     if (d.token) setToken(d.token);
     AUTH.client = d.client;
@@ -175,7 +214,7 @@
     if (bar) bar.hidden = !demoMode;
     document.body.classList.toggle('has-modebar', demoMode);
     if (!el) return;
-    if (demoMode) { el.hidden = true; return; }
+    // в демо-режиме вход тоже работает (код выдаётся локально) — кнопку не прячем
     el.hidden = false;
     if (AUTH.client) {
       el.textContent = maskPhone(AUTH.client.phone);
@@ -560,6 +599,7 @@
           showErr(e.message || 'Не получилось');
         } finally {
           btn.disabled = false;
+          btn.textContent = stage === 'code' ? 'Войти' : 'Получить код';
         }
       };
 
@@ -637,6 +677,7 @@
     if (exit) {
       exit.addEventListener('click', () => {
         setToken('');
+        setDemoClient(null);
         AUTH.client = null;
         state.bookings = []; state.history = [];
         renderAuth(); updateBadge(); renderCabinet();
@@ -874,10 +915,8 @@
   (async () => {
     API = await detectApi();
     apiKnown = true;
-    if (API) {
-      await whoAmI();
-      if (AUTH.client) await loadRemote();
-    }
+    await whoAmI();
+    if (API && AUTH.client) await loadRemote();
     renderAuth();
     updateBadge();
     if (document.body.dataset.view === 'cabinet') renderCabinet();
