@@ -201,9 +201,25 @@ for (const rel of FILES) {
     }
   }
 
-  // пустой адрес API на своём домене: оставляем мета-тег пустым
-  if (rel === 'docs/index.html' && client.apiOrigin === '') {
-    text = text.replace(/<meta name="api-origin" content="[^"]*" \/>/, '<meta name="api-origin" content="" />');
+  // абсолютные адреса в head: ставим ровно те, что заданы в client.siteUrl
+  if (rel === 'docs/index.html') {
+    const site = String(client.siteUrl || BASE.siteUrl).replace(/\/+$/, '');
+    const setAttr = (re, value) => {
+      const hit = text.match(re);
+      if (!hit) { report.push(`! ${rel}: не найден тег ${re.source.slice(0, 24)}`); return; }
+      if (hit[2] !== value) {
+        text = text.replace(re, (m, a, b, c) => a + value + c);
+        count += 1;
+      }
+    };
+    setAttr(/(<meta property="og:image" content=")([^"]*)(" \/>)/, site + '/img/og.jpg');
+    setAttr(/(<meta property="og:url" content=")([^"]*)(" \/>)/, site + '/');
+    setAttr(/(<meta name="twitter:image" content=")([^"]*)(" \/>)/, site + '/img/og.jpg');
+    setAttr(/(<link rel="canonical" href=")([^"]*)(" \/>)/, site + '/');
+    // пустой адрес API на своём домене: оставляем мета-тег пустым
+    if (client.apiOrigin === '') {
+      text = text.replace(/<meta name="api-origin" content="[^"]*" \/>/, '<meta name="api-origin" content="" />');
+    }
   }
 
   if (text !== before) {

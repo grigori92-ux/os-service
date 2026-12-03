@@ -57,12 +57,19 @@
   // определяем режим на старте: есть бэкенд — работаем с ним, нет — локально
   async function detectApi() {
     if (location.protocol === 'file:') return null;
-    try {
-      const r = await fetch(API_ORIGIN + '/api/health', { cache: 'no-store' });
-      if (!r.ok) return null;
-      const d = await r.json();
-      return d && d.ok ? API_ORIGIN + '/api' : null;
-    } catch { return null; }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await fetch(API_ORIGIN + '/api/health', { cache: 'no-store' });
+        if (!r.ok) return null;
+        const d = await r.json();
+        if (d && d.ok) return API_ORIGIN + '/api';
+        return null;
+      } catch {
+        // одна повторная попытка: сеть до Cloudflare иногда рвётся на первом запросе
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
+      }
+    }
+    return null;
   }
 
   function authHeaders(extra = {}) {
