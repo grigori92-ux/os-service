@@ -150,7 +150,8 @@ $('#loginForm').addEventListener('submit', async (e) => {
   $('#loginErr').hidden = true;
   try {
     const res = await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pass').value }) });
-    if (res && res.token) setAdminToken(res.token);
+    if (!res || !res.token) throw new Error('Сервер не выдал доступ, попробуйте ещё раз');
+    setAdminToken(res.token);
     showPanel();
   } catch (err) {
     $('#loginErr').textContent = err.message;
@@ -166,7 +167,14 @@ $('#logoutBtn').addEventListener('click', async () => {
 
 async function load() {
   const date = $('#dateFilter').value || '';
-  const data = await api('/admin/bookings' + (date ? '?date=' + date : ''));
+  let data;
+  try {
+    data = await api('/admin/bookings' + (date ? '?date=' + date : ''));
+  } catch (err) {
+    if (err.code === 401) { setAdminToken(''); showLogin(); return; }
+    $('#list').innerHTML = '<div class="empty">Не удалось получить заявки: ' + esc(err.message) + '. Нажмите «Обновить».</div>';
+    return;
+  }
   $('#stats').innerHTML = `
     <div class="stat"><b>${data.stats.today}</b><span>заявок на сегодня</span></div>
     <div class="stat"><b>${data.stats.total}</b><span>всего в базе</span></div>
@@ -184,7 +192,7 @@ async function load() {
       <div class="b__time">${b.slot}</div>
       <div>
         <div class="b__t">${esc(b.car)}${b.plate ? ' · ' + esc(b.plate) : ''}</div>
-        <div class="b__meta">${esc(b.date)} · ${esc(b.client_name || 'без имени')} · ${esc(b.phone)}</div>
+        <div class="b__meta">${esc(fmtDate(b.date))} · ${esc(b.client_name || 'без имени')} · ${esc(b.phone)}</div>
         <div class="b__meta">${esc((SERVICES[b.service] || b.service))}</div>
         ${b.note ? `<div class="b__note">«${esc(b.note)}»</div>` : ''}
       </div>
@@ -212,6 +220,15 @@ async function load() {
 const SERVICES = {
   to: 'ТО по регламенту', diag: 'Компьютерная диагностика', brakes: 'Тормозная система',
   tires: 'Шиномонтаж и балансировка', electric: 'Электрика и датчики', ac: 'Кондиционер'
+};
+
+const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const fmtDate = (s) => {
+  const [y, m, d] = String(s).split('-').map(Number);
+  if (!y || !m || !d) return s;
+  const dt = new Date(y, m - 1, d);
+  return `${d} ${MON[m - 1]}, ${WD[dt.getDay()]}`;
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
